@@ -35,7 +35,9 @@ def get_surface_loads(rho_inf: float, U: float, S: float, theta: Scalar,
                 as in the individual model functions
         wall : Mapping
                 "Maxwellian" with "sigma", or
-                "CLL" with "alpha_n", "alpha_t", "alpha_r"
+                "CLL" with kernel coefficients "alpha_n", "alpha_t",
+                "alpha_r" (alpha_t already converted from the user's sigma_t
+                by surface_interaction_params)
 
         Returns
         -------

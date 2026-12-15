@@ -6,6 +6,8 @@
 # Dynamics (2005):
 #   - specular (alpha = 0) and diffuse (alpha = 1) limits reproduce the
 #     Maxwell model (Eqs. 4.19, 4.20, 4.45') to machine precision,
+#   - the user input sigma_t (momentum coefficient) converts to the kernel's
+#     energy coefficient alpha_t = sigma_t (2 - sigma_t) (Eq. 3.38),
 #   - heat flux with alpha_n = alpha_t = alpha_r = sigma equals Maxwell,
 #   - an equilibrium gas at the wall temperature is preserved, as the
 #     reciprocity principle requires (Eqs. 3.24, 3.35, 3.40),
@@ -20,6 +22,7 @@ from pyrpod.plume.gas_surface.cll import (
     get_cll_heat_transfer,
     get_cll_pressure,
     get_cll_shear_pressure,
+    tangential_energy_accommodation,
 )
 from pyrpod.plume.gas_surface.interaction import get_surface_loads
 from pyrpod.plume.gas_surface.maxwell import (
@@ -165,6 +168,15 @@ def test_flow_leaving_the_surface_gives_vanishing_loads(S):
                                  T_WALL, R_ARGON, 1.4)
     assert 0.0 <= back < front
     assert np.isfinite(heat)
+
+
+@pytest.mark.parametrize("sigma_t,alpha_t", [
+    (0.0, 0.0), (0.1, 0.19), (0.5, 0.75), (1.0, 1.0)])
+def test_sigma_t_converts_to_kernel_alpha_t(sigma_t, alpha_t):
+    converted = tangential_energy_accommodation(sigma_t)
+    assert converted == pytest.approx(alpha_t, rel=RTOL_EXACT)
+    assert 1 - sigma_t == pytest.approx(np.sqrt(1 - converted),
+                                        rel=RTOL_EXACT, abs=1e-15)
 
 
 def test_accepts_arrays():

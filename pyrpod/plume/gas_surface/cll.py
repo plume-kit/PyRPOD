@@ -8,11 +8,20 @@ Sec. 4.2-4.3 (p = p_i + p_r, Eq. 4.12; tau = tau_i - tau_r, Eq. 4.13;
 q = q_i - q_r, Eq. 3.21) for a drifting Maxwellian incident on a stationary
 wall.
 
-Notation: alpha_n and alpha_t are energy accommodation coefficients. Shen's
-tangential reflection coefficient sigma_t (Eq. 3.33), which equals the
-tangential momentum accommodation coefficient (Eq. 3.37), is related by
-alpha_t = sigma_t (2 - sigma_t) (Eq. 3.38), i.e. 1 - sigma_t =
-sqrt(1 - alpha_t) (Eq. 3.38').
+Kernel coefficients: alpha_n, alpha_t and alpha_r are ENERGY accommodation
+coefficients, as in Shen Eqs. 3.39, 3.44, 3.56 and in Lord's DSMC papers.
+Every function in this module takes alpha_t.
+
+User input is sigma_t, NOT alpha_t. Config files and surface_materials.csv
+give sigma_t, Shen's tangential reflection coefficient (Eq. 3.33), which is
+the tangential MOMENTUM accommodation coefficient (Eq. 3.37) that most papers
+report. The two are different numbers:
+    alpha_t = sigma_t (2 - sigma_t)        (Eq. 3.38)
+    1 - sigma_t = sqrt(1 - alpha_t)        (Eq. 3.38')
+They agree only at 0 and 1; in between alpha_t > sigma_t (sigma_t = 0.1 is
+alpha_t = 0.19). The conversion happens in one place:
+pyrpod.plume.gas_surface.materials.surface_interaction_params, through
+tangential_energy_accommodation() below.
 
 Shen, C., Rarefied Gas Dynamics: Fundamentals, Simulations and Micro Flows,
 Springer, 2005.
@@ -110,6 +119,28 @@ def _check_accommodation(name: str, alpha: float) -> None:
         raise ValueError(f"{name} must lie in [0, 1], got {alpha}")
 
 
+def tangential_energy_accommodation(sigma_t: float) -> float:
+    '''
+        CLL kernel tangential energy accommodation coefficient alpha_t from
+        the tangential momentum accommodation coefficient sigma_t:
+        alpha_t = sigma_t (2 - sigma_t) (Shen Eq. 3.38).
+
+        Parameters
+        ----------
+        sigma_t : float
+                [0, 1], tangential momentum accommodation coefficient
+                (Shen Eqs. 3.33, 3.37), the user-facing input
+
+        Returns
+        -------
+        float
+            alpha_t, the tangential energy accommodation coefficient of the
+            CLL kernel (Shen Eq. 3.39)
+    '''
+    _check_accommodation("sigma_t", sigma_t)
+    return sigma_t * (2 - sigma_t)
+
+
 def get_cll_pressure(rho_inf: float, U: float, S: float, alpha_n: float,
                      theta: Scalar, T: float, T_w: float) -> FloatOrArray:
     '''
@@ -164,7 +195,8 @@ def get_cll_shear_pressure(rho_inf: float, U: float, S: float, alpha_t: float,
         tangential momentum accommodation coefficient (Eq. 3.37) and
         tau = sigma_t tau_i (Eqs. 4.13, 4.15). This is the Maxwell shear
         (Eq. 4.20) with sigma_t = 1 - sqrt(1 - alpha_t) (Eq. 3.38') in place
-        of sigma.
+        of sigma: the kernel's own mean re-emitted velocity, not a second
+        input conversion.
 
         Parameters
         ----------
@@ -175,7 +207,9 @@ def get_cll_shear_pressure(rho_inf: float, U: float, S: float, alpha_t: float,
         S : float
                 speed ratio of the gas relative to the surface element
         alpha_t : float
-                [0, 1], CLL tangential energy accommodation coefficient
+                [0, 1], CLL kernel tangential ENERGY accommodation coefficient
+                (Shen Eq. 3.39); from a user's sigma_t via
+                tangential_energy_accommodation (Eq. 3.38)
         theta : float
                 angle between the local flow direction and the surface normal (rad)
 
@@ -220,7 +254,9 @@ def get_cll_heat_transfer(rho_inf: float, S: float, alpha_n: float,
         alpha_n : float
                 [0, 1], CLL normal energy accommodation coefficient
         alpha_t : float
-                [0, 1], CLL tangential energy accommodation coefficient
+                [0, 1], CLL kernel tangential ENERGY accommodation coefficient
+                (Shen Eq. 3.39); from a user's sigma_t via
+                tangential_energy_accommodation (Eq. 3.38)
         alpha_r : float
                 [0, 1], internal (rotational) energy accommodation coefficient
         theta : float

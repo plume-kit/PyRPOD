@@ -1590,7 +1590,8 @@ tests:
   - path: tests/plume/plume_verification_test_41.py
     description: >-
       Verifies the CLL gas-surface interaction model: specular and diffuse
-      limits match the Maxwell model, equal-coefficient heat flux matches
+      limits match the Maxwell model, the tangential input sigma_t converts
+      to the kernel's alpha_t (Eq. 3.38), equal-coefficient heat flux matches
       Maxwell, an equilibrium gas at the wall temperature is preserved, and
       intermediate coefficients agree with Monte Carlo sampling of the CLL
       kernel.

@@ -79,7 +79,7 @@ def test_fully_accommodating_cll_matches_diffuse_maxwell(case):
 
 
 def test_partial_accommodation_vectorized_matches_scalar(case):
-    me = environment('CLL', alpha_n=0.6, alpha_t=0.4, alpha_r=0.5)
+    me = environment('CLL', alpha_n=0.6, sigma_t=0.4, alpha_r=0.5)
     vectorized = run_all_firings(case, me, compute_plume_strikes)
     scalar = run_all_firings(case, me, _compute_plume_strikes_scalar)
     maxwell = run_all_firings(case, environment('Maxwellian', sigma=1.0),
@@ -100,18 +100,18 @@ def test_missing_surface_interaction_defaults_to_maxwellian():
 def test_raw_coefficients_override_the_material_table():
     me = environment('CLL', surface_material='specular', alpha_n=0.7)
     wall = surface_interaction_params(me.config, CASE_DIR)
-    assert (wall['alpha_n'], wall['alpha_t'], wall['alpha_r']) == \
+    assert (wall['alpha_n'], wall['sigma_t'], wall['alpha_r']) == \
         (0.7, 0.0, 0.0)
 
 
 def test_case_local_material_table_takes_precedence(tmp_path):
     (tmp_path / 'surface').mkdir()
     (tmp_path / 'surface' / 'surface_materials.csv').write_text(
-        "name,sigma,alpha_n,alpha_t,alpha_r,source\n"
+        "name,sigma,alpha_n,sigma_t,alpha_r,source\n"
         "diffuse,0.9,0.8,0.7,0.6,case override\n")
     me = environment('CLL', surface_material='diffuse')
     wall = surface_interaction_params(me.config, f"{tmp_path}/")
-    assert (wall['alpha_n'], wall['alpha_t'], wall['alpha_r']) == \
+    assert (wall['alpha_n'], wall['sigma_t'], wall['alpha_r']) == \
         (0.8, 0.7, 0.6)
 
 
@@ -121,7 +121,8 @@ def test_example_material_leaves_unsourced_coefficients_blank():
         surface_interaction_params(me.config, CASE_DIR)
     me.config['tv']['alpha_r'] = '1.0'
     wall = surface_interaction_params(me.config, CASE_DIR)
-    assert (wall['alpha_n'], wall['alpha_t']) == (0.3, 0.19)
+    assert (wall['alpha_n'], wall['sigma_t']) == (0.3, 0.1)
+    assert wall['alpha_t'] == pytest.approx(0.19)
 
 
 def test_unknown_material_is_rejected():
@@ -131,8 +132,14 @@ def test_unknown_material_is_rejected():
 
 
 def test_cll_requires_its_coefficients():
-    me = environment('CLL', alpha_n=0.5, alpha_t=0.5)
+    me = environment('CLL', alpha_n=0.5, sigma_t=0.5)
     with pytest.raises(KeyError, match='alpha_r'):
+        surface_interaction_params(me.config, CASE_DIR)
+
+
+def test_cll_rejects_alpha_t_and_points_to_sigma_t():
+    me = environment('CLL', alpha_n=0.5, alpha_t=0.5, alpha_r=0.5)
+    with pytest.raises(KeyError, match='sigma_t'):
         surface_interaction_params(me.config, CASE_DIR)
 
 
