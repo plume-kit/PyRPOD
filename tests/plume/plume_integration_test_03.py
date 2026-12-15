@@ -115,6 +115,15 @@ def test_case_local_material_table_takes_precedence(tmp_path):
         (0.8, 0.7, 0.6)
 
 
+def test_example_material_leaves_unsourced_coefficients_blank():
+    me = environment('CLL', surface_material='argon_platinum_1081K')
+    with pytest.raises(KeyError, match='alpha_r'):
+        surface_interaction_params(me.config, CASE_DIR)
+    me.config['tv']['alpha_r'] = '1.0'
+    wall = surface_interaction_params(me.config, CASE_DIR)
+    assert (wall['alpha_n'], wall['alpha_t']) == (0.3, 0.19)
+
+
 def test_unknown_material_is_rejected():
     me = environment('CLL', surface_material='unobtainium')
     with pytest.raises(KeyError, match='unobtainium'):

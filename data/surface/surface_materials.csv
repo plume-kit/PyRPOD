@@ -1,3 +1,4 @@
 name,sigma,alpha_n,alpha_t,alpha_r,source
 diffuse,1.0,1.0,1.0,1.0,limit: full accommodation (diffuse reflection)
 specular,0.0,0.0,0.0,0.0,limit: no accommodation (specular reflection)
+argon_platinum_1081K,,0.3,0.19,,"Shen 2005, Fig. 3.1 (Cercignani 1975 fit to Hinchen & Foley 1966): 295 K argon beam on clean platinum at 1081 K; sigma_t = 0.1 gives alpha_t = 0.19 (Eq. 3.38). Example only: hot clean lab surface, monatomic gas (no alpha_r), no Maxwell sigma."

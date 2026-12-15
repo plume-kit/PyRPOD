@@ -34,7 +34,7 @@ Source of truth for the metadata below: [`test_manifest.yaml`](test_manifest.yam
 | --- | --- |
 | Manifest entries | 102 |
 | Collected by pytest (files) | 53 |
-| Collected by pytest (test cases) | 549 |
+| Collected by pytest (test cases) | 550 |
 | Manual verification scripts | 42 |
 | Placeholder tests | 12 |
 | Blocked tests | 5 |
@@ -138,7 +138,7 @@ separately).
 | --- | --- | --- | --- | --- |
 | [`plume_integration_test_01.py`](plume/plume_integration_test_01.py) | 1 | Placeholder plume integration test; the test body returns immediately and asserts nothing. | `placeholder` | — |
 | [`plume_integration_test_02.py`](plume/plume_integration_test_02.py) | 3 | Asserts that jfh_plume_strikes() keeps its default serial, return-compatible behavior, produces identical per-firing and cumulative output when the optional process-parallel path is enabled, and rejects invalid worker counts with a clear error. | `implemented` | — |
-| [`plume_integration_test_03.py`](plume/plume_integration_test_03.py) | 8 | Runs the CLL gas-surface interaction model, selected through config.ini, through the vectorized and scalar strike paths on case/rpod/multi_thrusters_square: fully accommodating CLL reproduces diffuse Maxwell face by face, partial accommodation agrees across paths, surface_materials.csv presets resolve case-first with raw coefficients overriding them, and invalid inputs are rejected. | `implemented` | — |
+| [`plume_integration_test_03.py`](plume/plume_integration_test_03.py) | 9 | Runs the CLL gas-surface interaction model, selected through config.ini, through the vectorized and scalar strike paths on case/rpod/multi_thrusters_square: fully accommodating CLL reproduces diffuse Maxwell face by face, partial accommodation agrees across paths, surface_materials.csv presets resolve case-first with raw coefficients overriding them, and invalid inputs are rejected. | `implemented` | — |
 
 #### Verification
 

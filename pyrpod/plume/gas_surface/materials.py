@@ -24,14 +24,16 @@ def load_surface_material(case_dir: str, name: str) -> Dict[str, float]:
 
     Reads surface_materials.csv from the case's surface/ folder, falling back
     to the shared data/surface/ table. Each row holds sigma (Maxwell) and
-    alpha_n, alpha_t, alpha_r (CLL), with the source of the values.
+    alpha_n, alpha_t, alpha_r (CLL), with the source of the values. A blank
+    cell means the source gives no value; it is left out of the result.
     """
     path = resolve_asset_path(case_dir, 'surface', SURFACE_MATERIALS_FILE)
     with open(path, newline='') as handle:
         for row in csv.DictReader(handle):
             if row['name'] == name:
                 return {key: float(row[key])
-                        for key in ('sigma', 'alpha_n', 'alpha_t', 'alpha_r')}
+                        for key in ('sigma', 'alpha_n', 'alpha_t', 'alpha_r')
+                        if row[key]}
     raise KeyError(f"surface material {name!r} not found in {path}")
 
 
