@@ -1,0 +1,3 @@
+name,sigma,alpha_n,alpha_t,alpha_r,source
+diffuse,1.0,1.0,1.0,1.0,limit: full accommodation (diffuse reflection)
+specular,0.0,0.0,0.0,0.0,limit: no accommodation (specular reflection)

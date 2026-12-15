@@ -32,6 +32,7 @@ Future work (no new dependencies planned):
 """
 from __future__ import annotations
 
+import csv
 import math
 import os
 import time
@@ -45,6 +46,7 @@ from pyrpod.plume.RarefiedPlumeGasKinetics import (
     SimplifiedGasKinetics,
     get_surface_loads,
 )
+from pyrpod.util.io.fs import resolve_asset_path
 
 
 def _surface_loads_with_incidence(
@@ -104,28 +106,59 @@ def _build_thruster_link(thruster_data: Dict[str, Any]) -> Dict[str, Any]:
     return link
 
 
-def surface_interaction_params(config: Any) -> Dict[str, Any]:
+SURFACE_MATERIALS_FILE = 'surface_materials.csv'
+SURFACE_COEFFICIENTS = {
+    'Maxwellian': ('sigma',),
+    'CLL': ('alpha_n', 'alpha_t', 'alpha_r'),
+}
+
+
+def load_surface_material(case_dir: str, name: str) -> Dict[str, float]:
+    """Gas-surface interaction coefficients of one named surface material.
+
+    Reads surface_materials.csv from the case's surface/ folder, falling back
+    to the shared data/surface/ table. Each row holds sigma (Maxwell) and
+    alpha_n, alpha_t, alpha_r (CLL), with the source of the values.
+    """
+    path = resolve_asset_path(case_dir, 'surface', SURFACE_MATERIALS_FILE)
+    with open(path, newline='') as handle:
+        for row in csv.DictReader(handle):
+            if row['name'] == name:
+                return {key: float(row[key])
+                        for key in ('sigma', 'alpha_n', 'alpha_t', 'alpha_r')}
+    raise KeyError(f"surface material {name!r} not found in {path}")
+
+
+def surface_interaction_params(config: Any, case_dir: str) -> Dict[str, Any]:
     """Read the gas-surface interaction model and its coefficients.
 
     [pm] surface_interaction selects the model and defaults to Maxwellian
-    when absent. Maxwellian reads [tv] sigma; CLL reads [tv] alpha_n, alpha_t
-    and alpha_r. Under CLL, sigma is NaN: SimplifiedGasKinetics still stores
-    a sigma, and NaN keeps any accidental Maxwell evaluation from passing
-    silently.
+    when absent. Coefficients come from the [tv] surface_material row of
+    surface_materials.csv, and any coefficient given directly in [tv]
+    (sigma for Maxwellian; alpha_n, alpha_t, alpha_r for CLL) overrides it.
+    Under CLL, sigma is NaN: SimplifiedGasKinetics still stores a sigma, and
+    NaN keeps any accidental Maxwell evaluation from passing silently.
     """
     model = config['pm'].get('surface_interaction', 'Maxwellian')
-    if model == 'Maxwellian':
-        return {'model': model, 'sigma': float(config['tv']['sigma'])}
-    if model == 'CLL':
-        return {
-            'model': model,
-            'sigma': math.nan,
-            'alpha_n': float(config['tv']['alpha_n']),
-            'alpha_t': float(config['tv']['alpha_t']),
-            'alpha_r': float(config['tv']['alpha_r']),
-        }
-    raise ValueError(f"[pm] surface_interaction must be 'Maxwellian' or "
-                     f"'CLL', got {model!r}")
+    if model not in SURFACE_COEFFICIENTS:
+        raise ValueError(f"[pm] surface_interaction must be one of "
+                         f"{sorted(SURFACE_COEFFICIENTS)}, got {model!r}")
+    surface = config['tv']
+    values: Dict[str, float] = {}
+    if 'surface_material' in surface:
+        values = load_surface_material(case_dir, surface['surface_material'])
+
+    wall: Dict[str, Any] = {'model': model, 'sigma': math.nan}
+    for key in SURFACE_COEFFICIENTS[model]:
+        if key in surface:
+            wall[key] = float(surface[key])
+        elif key in values:
+            wall[key] = values[key]
+        else:
+            raise KeyError(f"[tv] {key} is required for {model} unless "
+                           "[tv] surface_material names a row of "
+                           f"{SURFACE_MATERIALS_FILE}")
+    return wall
 
 
 def extract_plume_params(environment: Any) -> Dict[str, Any]:
@@ -147,7 +180,8 @@ def extract_plume_params(environment: Any) -> Dict[str, Any]:
     }
     if use_kinetics:
         params['surface_temp'] = float(config['tv']['surface_temp'])
-        params['wall'] = surface_interaction_params(config)
+        params['wall'] = surface_interaction_params(config,
+                                                    environment.case_dir)
     return params
 
 
@@ -385,7 +419,8 @@ def _compute_plume_strikes_scalar(
                 strikes[idx] += 1
                 if use_kinetics:
                     T_w = float(environment.config['tv']['surface_temp'])
-                    wall = surface_interaction_params(environment.config)
+                    wall = surface_interaction_params(
+                        environment.config, environment.case_dir)
                     t_type = vv.thruster_data[thruster_id]['type'][0]
                     thruster_metrics = vv.thruster_metrics[t_type]
                     simple_plume = SimplifiedGasKinetics(norm_distance, theta, thruster_metrics, T_w, wall['sigma'])

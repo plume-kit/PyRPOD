@@ -46,6 +46,7 @@ from pyrpod.plume.PlumeStrikeCalculator import (
     compute_plume_strikes,
     extract_plume_params,
     run_parallel_plume_strikes,
+    surface_interaction_params,
 )
 
 # Aliased because study_init's parameter names shadow the class names.
@@ -931,12 +932,12 @@ class PlumeStrikeEstimationStudy (MissionPlanner):
         if kinetics_on:
             require_option('tcd', 'tdf')
             require_option('tv', 'surface_temp')
-            if config.get('pm', 'surface_interaction',
-                          fallback='Maxwellian') == 'CLL':
-                for key in ('alpha_n', 'alpha_t', 'alpha_r'):
-                    require_option('tv', key)
-            else:
-                require_option('tv', 'sigma')
+            try:
+                surface_interaction_params(config, case_dir)
+            except (KeyError, ValueError) as error:
+                logger.error("Invalid gas-surface interaction input (case "
+                             "%s): %s", case_dir, error)
+                raise
             if getattr(self.vv, 'thruster_metrics', None) is None:
                 logger.error("Kinetics enabled but thruster metrics (TDF) not "
                              "loaded (case %s)", case_dir)

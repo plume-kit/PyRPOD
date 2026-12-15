@@ -6,6 +6,8 @@
 # case/rpod/multi_thrusters_square. With every accommodation coefficient at 1
 # it must reproduce the fully diffuse Maxwell run face by face; at
 # intermediate coefficients both paths must agree and differ from Maxwell.
+# Coefficients may come from a named row of surface_materials.csv (case-local
+# table first, then data/surface/), with raw [tv] values taking precedence.
 
 import numpy as np
 import pytest
@@ -67,9 +69,9 @@ def run_all_firings(case, me, strike_function):
 def test_fully_accommodating_cll_matches_diffuse_maxwell(case):
     maxwell = run_all_firings(case, environment('Maxwellian', sigma=1.0),
                               compute_plume_strikes)
-    cll = run_all_firings(
-        case, environment('CLL', alpha_n=1.0, alpha_t=1.0, alpha_r=1.0),
-        compute_plume_strikes)
+    cll = run_all_firings(case, environment('CLL',
+                                            surface_material='diffuse'),
+                          compute_plume_strikes)
     assert maxwell["pressures"].max() > 0
     for key in LOAD_KEYS:
         np.testing.assert_allclose(cll[key], maxwell[key], rtol=RTOL,
@@ -91,15 +93,41 @@ def test_partial_accommodation_vectorized_matches_scalar(case):
 def test_missing_surface_interaction_defaults_to_maxwellian():
     me = MissionEnvironment.MissionEnvironment(CASE_DIR)
     me.config.remove_option('pm', 'surface_interaction')
-    assert surface_interaction_params(me.config)['model'] == 'Maxwellian'
+    wall = surface_interaction_params(me.config, CASE_DIR)
+    assert wall == {'model': 'Maxwellian', 'sigma': 1.0}
+
+
+def test_raw_coefficients_override_the_material_table():
+    me = environment('CLL', surface_material='specular', alpha_n=0.7)
+    wall = surface_interaction_params(me.config, CASE_DIR)
+    assert (wall['alpha_n'], wall['alpha_t'], wall['alpha_r']) == \
+        (0.7, 0.0, 0.0)
+
+
+def test_case_local_material_table_takes_precedence(tmp_path):
+    (tmp_path / 'surface').mkdir()
+    (tmp_path / 'surface' / 'surface_materials.csv').write_text(
+        "name,sigma,alpha_n,alpha_t,alpha_r,source\n"
+        "diffuse,0.9,0.8,0.7,0.6,case override\n")
+    me = environment('CLL', surface_material='diffuse')
+    wall = surface_interaction_params(me.config, f"{tmp_path}/")
+    assert (wall['alpha_n'], wall['alpha_t'], wall['alpha_r']) == \
+        (0.8, 0.7, 0.6)
+
+
+def test_unknown_material_is_rejected():
+    me = environment('CLL', surface_material='unobtainium')
+    with pytest.raises(KeyError, match='unobtainium'):
+        surface_interaction_params(me.config, CASE_DIR)
 
 
 def test_cll_requires_its_coefficients():
     me = environment('CLL', alpha_n=0.5, alpha_t=0.5)
-    with pytest.raises(KeyError):
-        surface_interaction_params(me.config)
+    with pytest.raises(KeyError, match='alpha_r'):
+        surface_interaction_params(me.config, CASE_DIR)
 
 
 def test_unknown_model_is_rejected():
     with pytest.raises(ValueError):
-        surface_interaction_params(environment('Lambertian').config)
+        surface_interaction_params(environment('Lambertian').config,
+                                   CASE_DIR)
