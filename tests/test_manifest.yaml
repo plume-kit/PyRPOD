@@ -581,6 +581,22 @@ tests:
     manual_command: null
     collection_ignore_reason: null
 
+  - path: tests/plume/plume_integration_test_03.py
+    description: >-
+      Runs the CLL gas-surface interaction model, selected through
+      config.ini, through the vectorized and scalar strike paths on
+      case/rpod/multi_thrusters_square: fully accommodating CLL reproduces
+      diffuse Maxwell face by face, partial accommodation agrees across
+      paths, and model selection and missing coefficients are validated.
+    subsystem: plume
+    category: integration
+    execution_mode: automated
+    development_status: implemented
+    collection_status: collected
+    reference: null
+    manual_command: null
+    collection_ignore_reason: null
+
   - path: tests/plume/plume_verification_test_02.py
     description: >-
       Pinning tests for SimplifiedGasKinetics against reference values
@@ -1567,5 +1583,23 @@ tests:
     development_status: implemented
     collection_status: collected
     reference: null
+    manual_command: null
+    collection_ignore_reason: null
+
+  - path: tests/plume/plume_verification_test_41.py
+    description: >-
+      Verifies the CLL gas-surface interaction model: specular and diffuse
+      limits match the Maxwell model, equal-coefficient heat flux matches
+      Maxwell, an equilibrium gas at the wall temperature is preserved, and
+      intermediate coefficients agree with Monte Carlo sampling of the CLL
+      kernel.
+    subsystem: plume
+    category: verification
+    execution_mode: automated
+    development_status: implemented
+    collection_status: collected
+    reference: >-
+      Shen, Rarefied Gas Dynamics (2005), Sec. 3.4 and eqs. 4.19, 4.20, 4.45';
+      Lord 1991, Phys. Fluids A 3(4)
     manual_command: null
     collection_ignore_reason: null

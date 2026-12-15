@@ -931,7 +931,12 @@ class PlumeStrikeEstimationStudy (MissionPlanner):
         if kinetics_on:
             require_option('tcd', 'tdf')
             require_option('tv', 'surface_temp')
-            require_option('tv', 'sigma')
+            if config.get('pm', 'surface_interaction',
+                          fallback='Maxwellian') == 'CLL':
+                for key in ('alpha_n', 'alpha_t', 'alpha_r'):
+                    require_option('tv', key)
+            else:
+                require_option('tv', 'sigma')
             if getattr(self.vv, 'thruster_metrics', None) is None:
                 logger.error("Kinetics enabled but thruster metrics (TDF) not "
                              "loaded (case %s)", case_dir)
