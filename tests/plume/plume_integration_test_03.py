@@ -117,7 +117,7 @@ def test_case_local_material_table_takes_precedence(tmp_path):
 
 def test_example_material_leaves_unsourced_coefficients_blank():
     me = environment('CLL', surface_material='argon_platinum_1081K')
-    with pytest.raises(KeyError, match='alpha_r'):
+    with pytest.raises(ValueError, match='alpha_r'):
         surface_interaction_params(me.config, CASE_DIR)
     me.config['tv']['alpha_r'] = '1.0'
     wall = surface_interaction_params(me.config, CASE_DIR)
@@ -127,20 +127,48 @@ def test_example_material_leaves_unsourced_coefficients_blank():
 
 def test_unknown_material_is_rejected():
     me = environment('CLL', surface_material='unobtainium')
-    with pytest.raises(KeyError, match='unobtainium'):
+    with pytest.raises(ValueError, match='unobtainium'):
         surface_interaction_params(me.config, CASE_DIR)
 
 
 def test_cll_requires_its_coefficients():
     me = environment('CLL', alpha_n=0.5, sigma_t=0.5)
-    with pytest.raises(KeyError, match='alpha_r'):
+    with pytest.raises(ValueError, match='alpha_r'):
         surface_interaction_params(me.config, CASE_DIR)
 
 
 def test_cll_rejects_alpha_t_and_points_to_sigma_t():
     me = environment('CLL', alpha_n=0.5, alpha_t=0.5, alpha_r=0.5)
-    with pytest.raises(KeyError, match='sigma_t'):
+    with pytest.raises(ValueError, match='sigma_t'):
         surface_interaction_params(me.config, CASE_DIR)
+
+
+@pytest.mark.parametrize("key,value", [
+    ('alpha_n', 1.2), ('sigma_t', -0.1), ('alpha_r', 2.0), ('alpha_n', 'high'),
+])
+def test_cll_coefficients_outside_unit_interval_are_rejected(key, value):
+    coefficients = {'alpha_n': 0.5, 'sigma_t': 0.5, 'alpha_r': 0.5}
+    coefficients[key] = value
+    me = environment('CLL', **coefficients)
+    with pytest.raises(ValueError, match=f"\\[tv\\] {key}"):
+        surface_interaction_params(me.config, CASE_DIR)
+
+
+def test_maxwell_sigma_outside_unit_interval_is_rejected():
+    me = environment('Maxwellian', sigma=1.5)
+    with pytest.raises(ValueError, match=r"\[tv\] sigma"):
+        surface_interaction_params(me.config, CASE_DIR)
+
+
+def test_material_table_coefficients_outside_unit_interval_are_rejected(
+        tmp_path):
+    (tmp_path / 'surface').mkdir()
+    (tmp_path / 'surface' / 'surface_materials.csv').write_text(
+        "name,sigma,alpha_n,sigma_t,alpha_r,source\n"
+        "bad,1.0,1.3,0.5,0.5,typo\n")
+    me = environment('CLL', surface_material='bad')
+    with pytest.raises(ValueError, match="alpha_n of surface material 'bad'"):
+        surface_interaction_params(me.config, f"{tmp_path}/")
 
 
 def test_unknown_model_is_rejected():

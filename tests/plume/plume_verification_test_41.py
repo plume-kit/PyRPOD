@@ -210,3 +210,10 @@ def test_surface_loads_dispatch():
     np.testing.assert_allclose(cll, maxwell, rtol=RTOL_EXACT)
     with pytest.raises(ValueError):
         get_surface_loads(*args, {"model": "Lambertian"})
+
+
+def test_maxwell_formulas_still_importable_from_legacy_module():
+    from pyrpod.plume import RarefiedPlumeGasKinetics as legacy
+    assert legacy.get_maxwellian_pressure is get_maxwellian_pressure
+    assert legacy.get_maxwellian_shear_pressure is get_maxwellian_shear_pressure
+    assert legacy.get_maxwellian_heat_transfer is get_maxwellian_heat_transfer
