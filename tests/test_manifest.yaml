@@ -587,7 +587,8 @@ tests:
       config.ini, through the vectorized and scalar strike paths on
       case/rpod/multi_thrusters_square: fully accommodating CLL reproduces
       diffuse Maxwell face by face, partial accommodation agrees across
-      paths, surface_materials.csv presets resolve case-first with raw
+      paths, sigma_t scales shear exactly (tau = sigma_t tau_diffuse) with
+      pressure unchanged, surface_materials.csv presets resolve case-first with raw
       coefficients overriding them, and invalid inputs are rejected.
     subsystem: plume
     category: integration

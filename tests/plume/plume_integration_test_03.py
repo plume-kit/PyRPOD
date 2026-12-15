@@ -90,6 +90,25 @@ def test_partial_accommodation_vectorized_matches_scalar(case):
     assert not np.allclose(vectorized["pressures"], maxwell["pressures"])
 
 
+def test_sigma_t_scales_shear_exactly_and_leaves_pressure_unchanged(case):
+    # sigma_t is the tangential momentum accommodation (Shen Eq. 3.33), so
+    # through the whole pipeline tau = sigma_t * tau_diffuse, while the
+    # normal-direction loads do not depend on it. This also pins the
+    # sigma_t -> alpha_t -> sigma_t round trip: feeding sigma_t to the kernel
+    # as if it were alpha_t would give 1 - sqrt(0.5) = 0.29, not 0.5.
+    full = run_all_firings(case, environment('CLL', alpha_n=1.0, sigma_t=1.0,
+                                             alpha_r=1.0),
+                           compute_plume_strikes)
+    half = run_all_firings(case, environment('CLL', alpha_n=1.0, sigma_t=0.5,
+                                             alpha_r=1.0),
+                           compute_plume_strikes)
+    assert full["shear_stress"].max() > 0
+    np.testing.assert_allclose(half["shear_stress"],
+                               0.5 * full["shear_stress"], rtol=RTOL, atol=0)
+    np.testing.assert_allclose(half["pressures"], full["pressures"],
+                               rtol=RTOL, atol=0)
+
+
 def test_missing_surface_interaction_defaults_to_maxwellian():
     me = MissionEnvironment.MissionEnvironment(CASE_DIR)
     me.config.remove_option('pm', 'surface_interaction')
