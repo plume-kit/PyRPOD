@@ -932,6 +932,9 @@ class PlumeStrikeEstimationStudy (MissionPlanner):
         if kinetics_on:
             require_option('tcd', 'tdf')
             require_option('tv', 'surface_temp')
+            # Replaces require_option('tv', 'sigma'). Now also enforced:
+            # [pm] surface_interaction must be Maxwellian (default) or CLL,
+            # and every coefficient must lie in [0, 1].
             try:
                 surface_interaction_params(config, case_dir)
             except (KeyError, ValueError) as error:
