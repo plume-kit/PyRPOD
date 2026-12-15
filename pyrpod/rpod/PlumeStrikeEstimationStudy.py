@@ -47,6 +47,7 @@ from pyrpod.plume.PlumeStrikeCalculator import (
     extract_plume_params,
     run_parallel_plume_strikes,
 )
+from pyrpod.plume.gas_surface.materials import surface_interaction_params
 
 # Aliased because study_init's parameter names shadow the class names.
 from pyrpod.rpod.JetFiringHistory import (
@@ -931,7 +932,15 @@ class PlumeStrikeEstimationStudy (MissionPlanner):
         if kinetics_on:
             require_option('tcd', 'tdf')
             require_option('tv', 'surface_temp')
-            require_option('tv', 'sigma')
+            # Replaces require_option('tv', 'sigma'). Now also enforced:
+            # [pm] surface_interaction must be Maxwellian (default) or CLL,
+            # and every coefficient must lie in [0, 1].
+            try:
+                surface_interaction_params(config, case_dir)
+            except (KeyError, ValueError) as error:
+                logger.error("Invalid gas-surface interaction input (case "
+                             "%s): %s", case_dir, error)
+                raise
             if getattr(self.vv, 'thruster_metrics', None) is None:
                 logger.error("Kinetics enabled but thruster metrics (TDF) not "
                              "loaded (case %s)", case_dir)
