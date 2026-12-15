@@ -13,10 +13,10 @@ import numpy as np
 import pytest
 
 from pyrpod.mission import MissionEnvironment
+from pyrpod.plume.gas_surface.materials import surface_interaction_params
 from pyrpod.plume.PlumeStrikeCalculator import (
     _compute_plume_strikes_scalar,
     compute_plume_strikes,
-    surface_interaction_params,
 )
 from pyrpod.rpod import JetFiringHistory
 from pyrpod.vehicle import TargetVehicle, VisitingVehicle

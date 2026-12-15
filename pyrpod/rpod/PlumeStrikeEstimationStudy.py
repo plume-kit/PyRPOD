@@ -46,8 +46,8 @@ from pyrpod.plume.PlumeStrikeCalculator import (
     compute_plume_strikes,
     extract_plume_params,
     run_parallel_plume_strikes,
-    surface_interaction_params,
 )
+from pyrpod.plume.gas_surface.materials import surface_interaction_params
 
 # Aliased because study_init's parameter names shadow the class names.
 from pyrpod.rpod.JetFiringHistory import (

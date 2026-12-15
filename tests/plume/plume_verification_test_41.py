@@ -2,26 +2,30 @@
 # PyRPOD: tests/plume/plume_verification_test_41.py
 # ========================
 # Verification of the Cercignani-Lampis-Lord (CLL) gas-surface interaction
-# model in RarefiedPlumeGasKinetics:
+# model in pyrpod/plume/gas_surface/cll.py against Shen, Rarefied Gas
+# Dynamics (2005):
 #   - specular (alpha = 0) and diffuse (alpha = 1) limits reproduce the
-#     Maxwell model (Shen eqs. 4.19, 4.20, 4.45') to machine precision,
+#     Maxwell model (Eqs. 4.19, 4.20, 4.45') to machine precision,
 #   - heat flux with alpha_n = alpha_t = alpha_r = sigma equals Maxwell,
-#   - an equilibrium gas at the wall temperature is preserved (reciprocity),
-#   - intermediate coefficients agree with an independent Monte Carlo
-#     sampling of the CLL kernel.
+#   - an equilibrium gas at the wall temperature is preserved, as the
+#     reciprocity principle requires (Eqs. 3.24, 3.35, 3.40),
+#   - intermediate coefficients agree with Monte Carlo sampling of the
+#     kernels by Shen's DSMC construction (Eqs. 3.51-3.54).
 
 import numpy as np
 import pytest
 from scipy.special import erf
 
-from pyrpod.plume.RarefiedPlumeGasKinetics import (
+from pyrpod.plume.gas_surface.cll import (
     get_cll_heat_transfer,
     get_cll_pressure,
     get_cll_shear_pressure,
+)
+from pyrpod.plume.gas_surface.interaction import get_surface_loads
+from pyrpod.plume.gas_surface.maxwell import (
     get_maxwellian_heat_transfer,
     get_maxwellian_pressure,
     get_maxwellian_shear_pressure,
-    get_surface_loads,
 )
 
 pytestmark = [pytest.mark.plume, pytest.mark.verification]
@@ -103,8 +107,11 @@ def sample_incident_normal_speeds(rng, s_n, n):
 
 
 def monte_carlo_cll_loads(S, theta, alpha_n, alpha_t, n=2_000_000, seed=0):
-    """Pressure and shear magnitude, in units of rho * (2RT)^1, sampled
-    directly from the CLL kernel's Gaussian construction."""
+    """Pressure and shear magnitude, in units of rho * 2RT, sampled from the
+    CLL kernels by Shen's polar construction: the re-emitted velocity sits
+    at radius r about the pole sqrt(1 - alpha) * incident, with r^2 / alpha
+    exponentially distributed and a uniform angle (Eqs. 3.51-3.54), i.e. a
+    Gaussian of variance alpha / 2 per component."""
     rng = np.random.default_rng(seed)
     s_n = S * np.cos(theta)
     wall_ratio = np.sqrt(T_WALL / T_GAS)
