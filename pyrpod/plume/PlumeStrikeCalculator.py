@@ -310,6 +310,12 @@ def _compute_plume_strikes_scalar(
         shear_stresses = np.zeros(num_faces)
         heat_flux = np.zeros(num_faces)
         heat_flux_load = np.zeros(num_faces)
+        # Read once per call, not per struck face: the wall model can come
+        # from surface_materials.csv, which would otherwise be re-read for
+        # every face.
+        T_w = float(environment.config['tv']['surface_temp'])
+        wall = surface_interaction_params(environment.config,
+                                          environment.case_dir)
 
     vv_pos = np.array(jfh_step['xyz'])
     vv_orientation = np.array(jfh_step['dcm']).transpose()
@@ -361,9 +367,6 @@ def _compute_plume_strikes_scalar(
             if within_distance and within_theta and facing_thruster:
                 strikes[idx] += 1
                 if use_kinetics:
-                    T_w = float(environment.config['tv']['surface_temp'])
-                    wall = surface_interaction_params(
-                        environment.config, environment.case_dir)
                     t_type = vv.thruster_data[thruster_id]['type'][0]
                     thruster_metrics = vv.thruster_metrics[t_type]
                     simple_plume = SimplifiedGasKinetics(norm_distance, theta, thruster_metrics, T_w, wall['sigma'])
