@@ -42,24 +42,25 @@ from pyrpod.plume.RarefiedPlumeGasKinetics import (
     AVOGADROS_NUMBER,
     Scalar,
     SimplifiedGasKinetics,
-    get_maxwellian_heat_transfer,
-    get_maxwellian_pressure,
-    get_maxwellian_shear_pressure,
 )
+from pyrpod.plume.gas_surface.interaction import get_surface_loads
+from pyrpod.plume.gas_surface.materials import surface_interaction_params
 
 
 def _surface_loads_with_incidence(
-    simple_plume: SimplifiedGasKinetics, incidence: Scalar
+    simple_plume: SimplifiedGasKinetics, incidence: Scalar,
+    wall: Dict[str, Any],
 ) -> Tuple[float, float, float]:
-    """Maxwellian surface loads for a struck face at the true incidence angle.
+    """Surface loads for a struck face at the true incidence angle.
 
     simple_plume carries the plume-field state at the face's position (its
     constructor theta is the positional off-axis angle -- a plume-field
     coordinate); this helper extracts the same local field values the class's
     own get_pressure/get_shear_pressure/get_heat_flux use (including their
-    exact-centerline branch at theta == 0) and feeds them to the Shen wall
-    formulas with `incidence`, the angle between the local flow direction
-    (radial from the thruster exit) and the face unit normal.
+    exact-centerline branch at theta == 0) and feeds them to the
+    gas-surface interaction model selected by `wall` (see
+    surface_interaction_params) with `incidence`, the angle between the local
+    flow direction (radial from the thruster exit) and the face unit normal.
 
     Returns (pressure, shear, heat_flux) in SI units; shear is signed as
     returned by get_maxwellian_shear_pressure (callers take abs, matching
@@ -77,16 +78,8 @@ def _surface_loads_with_incidence(
         U = simple_plume.get_velocity_centerline() / simple_plume.beta_0
     rho_inf = n_inf * simple_plume.molar_mass / AVOGADROS_NUMBER
     S = U * simple_plume.get_beta(T)
-
-    sigma = simple_plume.sigma
-    T_w = simple_plume.T_w
-    pressure = get_maxwellian_pressure(rho_inf, U, S, sigma, incidence,
-                                       T, T_w)
-    shear = get_maxwellian_shear_pressure(rho_inf, U, S, sigma, incidence)
-    heat_flux = get_maxwellian_heat_transfer(rho_inf, S, sigma, incidence,
-                                             T, T_w, simple_plume.R,
-                                             simple_plume.gamma)
-    return pressure, shear, heat_flux
+    return get_surface_loads(rho_inf, U, S, incidence, T, simple_plume.T_w,
+                             simple_plume.R, simple_plume.gamma, wall)
 
 
 def compute_face_centroids(vectors: np.ndarray) -> np.ndarray:
@@ -115,8 +108,9 @@ def extract_plume_params(environment: Any) -> Dict[str, Any]:
     """Extract the plain config values needed for strike computation.
 
     Returns a picklable dict (radius, wedge_theta, use_kinetics, and — only
-    when kinetics is enabled — surface_temp and sigma) so workers never need
-    the full environment object.
+    when kinetics is enabled — surface_temp and the gas-surface interaction
+    parameters under 'wall') so workers never need the full environment
+    object.
     """
     config = environment.config
     use_kinetics = config['pm']['kinetics'] != 'None'
@@ -125,11 +119,12 @@ def extract_plume_params(environment: Any) -> Dict[str, Any]:
         'wedge_theta': float(config['plume']['wedge_theta']),
         'use_kinetics': use_kinetics,
         'surface_temp': None,
-        'sigma': None,
+        'wall': None,
     }
     if use_kinetics:
         params['surface_temp'] = float(config['tv']['surface_temp'])
-        params['sigma'] = float(config['tv']['sigma'])
+        params['wall'] = surface_interaction_params(config,
+                                                    environment.case_dir)
     return params
 
 
@@ -216,7 +211,7 @@ def _compute_plume_strikes_core(
 
         if use_kinetics:
             T_w = plume_params['surface_temp']
-            sigma = plume_params['sigma']
+            wall = plume_params['wall']
             t_type = thruster_data[thruster_id]['type'][0]
             # thruster_metrics is Optional because compute_plume_strikes passes
             # getattr(vv, 'thruster_metrics', None); it is only ever read on
@@ -230,10 +225,11 @@ def _compute_plume_strikes_core(
                 (unit_distance * normals).sum(axis=1), -1.0, 1.0))
             for idx in np.nonzero(hit)[0]:
                 simple_plume = SimplifiedGasKinetics(
-                    norm_distance[idx], theta[idx], metrics, T_w, sigma
+                    norm_distance[idx], theta[idx], metrics, T_w,
+                    wall['sigma']
                 )
                 p, shear, hf = _surface_loads_with_incidence(
-                    simple_plume, incidence[idx])
+                    simple_plume, incidence[idx], wall)
                 pressures[idx] += p
                 shear_stresses[idx] += abs(shear)
                 heat_flux[idx] += hf
@@ -314,6 +310,12 @@ def _compute_plume_strikes_scalar(
         shear_stresses = np.zeros(num_faces)
         heat_flux = np.zeros(num_faces)
         heat_flux_load = np.zeros(num_faces)
+        # Read once per call, not per struck face: the wall model can come
+        # from surface_materials.csv, which would otherwise be re-read for
+        # every face.
+        T_w = float(environment.config['tv']['surface_temp'])
+        wall = surface_interaction_params(environment.config,
+                                          environment.case_dir)
 
     vv_pos = np.array(jfh_step['xyz'])
     vv_orientation = np.array(jfh_step['dcm']).transpose()
@@ -365,17 +367,15 @@ def _compute_plume_strikes_scalar(
             if within_distance and within_theta and facing_thruster:
                 strikes[idx] += 1
                 if use_kinetics:
-                    T_w = float(environment.config['tv']['surface_temp'])
-                    sigma = float(environment.config['tv']['sigma'])
                     t_type = vv.thruster_data[thruster_id]['type'][0]
                     thruster_metrics = vv.thruster_metrics[t_type]
-                    simple_plume = SimplifiedGasKinetics(norm_distance, theta, thruster_metrics, T_w, sigma)
+                    simple_plume = SimplifiedGasKinetics(norm_distance, theta, thruster_metrics, T_w, wall['sigma'])
                     # True incidence angle (see module header): local flow
                     # direction -unit_distance vs the face unit normal.
                     incidence = np.arccos(np.clip(
                         np.dot(np.squeeze(unit_distance), n), -1.0, 1.0))
                     p, shear, hf = _surface_loads_with_incidence(
-                        simple_plume, incidence)
+                        simple_plume, incidence, wall)
                     pressures[idx] += p
                     shear_stresses[idx] += abs(shear)
                     heat_flux[idx] += hf

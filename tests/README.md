@@ -32,9 +32,9 @@ Source of truth for the metadata below: [`test_manifest.yaml`](test_manifest.yam
 
 | Metric | Count |
 | --- | --- |
-| Manifest entries | 100 |
-| Collected by pytest (files) | 51 |
-| Collected by pytest (test cases) | 334 |
+| Manifest entries | 102 |
+| Collected by pytest (files) | 53 |
+| Collected by pytest (test cases) | 563 |
 | Manual verification scripts | 42 |
 | Placeholder tests | 12 |
 | Blocked tests | 5 |
@@ -138,6 +138,7 @@ separately).
 | --- | --- | --- | --- | --- |
 | [`plume_integration_test_01.py`](plume/plume_integration_test_01.py) | 1 | Placeholder plume integration test; the test body returns immediately and asserts nothing. | `placeholder` | — |
 | [`plume_integration_test_02.py`](plume/plume_integration_test_02.py) | 3 | Asserts that jfh_plume_strikes() keeps its default serial, return-compatible behavior, produces identical per-firing and cumulative output when the optional process-parallel path is enabled, and rejects invalid worker counts with a clear error. | `implemented` | — |
+| [`plume_integration_test_03.py`](plume/plume_integration_test_03.py) | 17 | Runs the CLL gas-surface interaction model, selected through config.ini, through the vectorized and scalar strike paths on case/rpod/multi_thrusters_square: fully accommodating CLL reproduces diffuse Maxwell face by face, partial accommodation agrees across paths, sigma_t scales shear exactly (tau = sigma_t tau_diffuse) with pressure unchanged, surface_materials.csv presets resolve case-first with raw coefficients overriding them, and invalid inputs are rejected. | `implemented` | — |
 
 #### Verification
 
@@ -146,6 +147,7 @@ separately).
 | [`plume_verification_test_01.py`](plume/plume_verification_test_01.py) | 1 | Intended to plot simple isentropic radial-expansion profiles. Both plotting calls are commented out, leaving only construction of an IsentropicExpansion object, so the test asserts nothing. | `placeholder` | — |
 | [`plume_verification_test_02.py`](plume/plume_verification_test_02.py) | 23 | Pinning tests for SimplifiedGasKinetics against reference values computed independently from the paper's equations with mpmath at 40 significant digits, plus far-field asymptote convergence and the near-field divergence of the corrected Eq. 21 centerline temperature quadrature. | `implemented` | Cai & Wang 2012, JSR 49(1), DOI 10.2514/1.A32046, Eqs. 13-19, 22-24 |
 | [`plume_verification_test_03.py`](plume/plume_verification_test_03.py) | 27 | Verification of the full collisionless model CollisionlessGasKinetics against the paper's internal anchors: centerline reduction to the Eq. 18/19 closed forms, vanishing W, the Eq. 30 far-field error bound, monotonic centerline density decay and asymptote convergence. | `implemented` | Cai & Wang 2012, JSR 49(1), DOI 10.2514/1.A32046, Eqs. 5-12, 20, 30 |
+| [`plume_verification_test_41.py`](plume/plume_verification_test_41.py) | 212 | Verifies the CLL gas-surface interaction model: specular and diffuse limits match the Maxwell model, the tangential input sigma_t converts to the kernel's alpha_t (Eq. 3.38), equal-coefficient heat flux matches Maxwell, an equilibrium gas at the wall temperature is preserved, and intermediate coefficients agree with Monte Carlo sampling of the CLL kernel. | `implemented` | Shen, Rarefied Gas Dynamics (2005), Eqs. 3.24, 3.33-3.44, 3.51-3.56, 4.12-4.20, 4.45'; Lord 1991, Phys. Fluids A 3:706-710 |
 
 ### RPOD
 
