@@ -559,6 +559,32 @@ class VisitingVehicle(Vehicle):
                 f"(available: {sorted(self.cluster_data)}).")
         return cluster_id
 
+    def thruster_data_in_vehicle_frame(self) -> dict[str, ThrusterConfig]:
+        """Return thruster_data with exits measured from the vehicle origin.
+
+        The exit of a clustered thruster is stored relative to its cluster, in
+        vehicle axes. Its cluster exit is added here; thrusters without a
+        loaded cluster are returned unchanged. ``self.thruster_data`` is not
+        modified.
+
+        Returns
+        -------
+        dict
+            Thruster configuration keyed by thruster id.
+        """
+        cluster_data = getattr(self, 'cluster_data', {})
+        thruster_data = {}
+        for thruster_id, thruster in self.thruster_data.items():
+            match = self._CLUSTER_ID_RE.match(thruster_id)
+            if match and match.group(1) in cluster_data:
+                cluster_exit = cluster_data[match.group(1)]['exit'][0]
+                thruster = {
+                    **thruster,
+                    'exit': [np.add(thruster['exit'][0], cluster_exit).tolist()],
+                }
+            thruster_data[thruster_id] = thruster
+        return thruster_data
+
     def transform_plume_mesh(self, thruster_id: str, plumeMesh: mesh.Mesh,
                              vv_orientation: ArrayLike | None = None,
                              vv_position: Sequence[float] | NDArray[np.float64]

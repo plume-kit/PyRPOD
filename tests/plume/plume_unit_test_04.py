@@ -157,6 +157,30 @@ class VectorizedMatchesScalarChecks(unittest.TestCase):
             for key in expected:
                 np.testing.assert_allclose(actual[key], expected[key], rtol=1e-5)
 
+    def test_cluster_offset_moves_nozzles(self):
+        """Clustered loads match exits placed by hand and follow the clusters."""
+        case_dir = '../case/tcd_decoupling/'
+        jfh, tv, vv, me = load_case(case_dir)
+        vv.set_cluster_config()
+        _, _, placed_vv, _ = load_case(case_dir)
+        for name, thruster in placed_vv.thruster_data.items():
+            thruster['exit'][0] = np.add(
+                thruster['exit'][0], vv.cluster_data[name[:2]]['exit'][0])
+
+        target = tv.mesh
+        normals = target.get_unit_normals()
+        step = build_step(jfh, 0)
+
+        for compute in (compute_plume_strikes, _compute_plume_strikes_scalar):
+            expected = compute(target, normals, placed_vv, step, me)
+            actual = compute(target, normals, vv, step, me)
+            for key in expected:
+                np.testing.assert_array_equal(actual[key], expected[key])
+
+        vv.change_cluster_config(-4.0)
+        moved = compute_plume_strikes(target, normals, vv, step, me)
+        self.assertLess(moved['pressures'].max(), expected['pressures'].max())
+
 
 if __name__ == '__main__':
     unittest.main()

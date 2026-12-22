@@ -34,7 +34,7 @@ Source of truth for the metadata below: [`test_manifest.yaml`](test_manifest.yam
 | --- | --- |
 | Manifest entries | 102 |
 | Collected by pytest (files) | 53 |
-| Collected by pytest (test cases) | 566 |
+| Collected by pytest (test cases) | 569 |
 | Manual verification scripts | 42 |
 | Placeholder tests | 12 |
 | Blocked tests | 5 |
@@ -130,7 +130,7 @@ separately).
 | [`plume_unit_test_01.py`](plume/plume_unit_test_01.py) | 1 | Placeholder plume unit test; the test body returns immediately and asserts nothing. | `placeholder` | — |
 | [`plume_unit_test_02.py`](plume/plume_unit_test_02.py) | 9 | Verifies the closed form of the special factor Q against a direct 50-term truncation of the printed Legendre series, its centerline reduction, and the 0 < Q <= 1 bound that keeps the exp(-S0^2 (1-Q)) combination overflow-safe. | `implemented` | Cai & Wang 2012, JSR 49(1), DOI 10.2514/1.A32046, Eq. 9 |
 | [`plume_unit_test_03.py`](plume/plume_unit_test_03.py) | 13 | Tests the Simons cosine-law plume model after the gamma generalization: isentropic throat ratios from gamma, zero density beyond the limiting angle, parameterizable beaming exponent kappa and exit-referenced density scaling. | `implemented` | Cai & Wang 2012, JSR 49(1), DOI 10.2514/1.A32046, Sec. II.C, Eqs. 25-26 |
-| [`plume_unit_test_04.py`](plume/plume_unit_test_04.py) | 4 | Asserts that the NumPy-vectorized plume-strike detection in compute_plume_strikes() reproduces the scalar reference implementation exactly for every firing of case/rpod/1d_approach (geometry only) and case/rpod/multi_thrusters_square (Simplified kinetics, multiple thrusters). | `implemented` | — |
+| [`plume_unit_test_04.py`](plume/plume_unit_test_04.py) | 5 | Asserts that the NumPy-vectorized plume-strike detection in compute_plume_strikes() reproduces the scalar reference implementation exactly for every firing of case/rpod/1d_approach (geometry only) and case/rpod/multi_thrusters_square (Simplified kinetics, multiple thrusters). | `implemented` | — |
 
 #### Integration
 
@@ -158,7 +158,7 @@ separately).
 | [`rpod_unit_test_01.py`](rpod/rpod_unit_test_01.py) | 1 | Converts cylinder STL data to VTK and asserts the resulting file has the proper VTK data format, cell counts and point counts. | `implemented` | — |
 | [`rpod_unit_test_02.py`](rpod/rpod_unit_test_02.py) | 1 | Reads a jet firing history and asserts that all required keys exist and that every value has the expected data type. | `implemented` | — |
 | [`rpod_unit_test_03.py`](rpod/rpod_unit_test_03.py) | 3 | Captures the exact file output of the three JFH printing helpers in pyrpod.util.io.file_print to a temporary directory and compares it against the committed tests/rpod/jfh_outputs snapshot. | `implemented` | — |
-| [`rpod_unit_test_04.py`](rpod/rpod_unit_test_04.py) | 32 | Unit tests for the PR #116 plume-mesh consolidation: VisitingVehicle.transform_plume_mesh, the cached thruster-id map, multi-digit cluster ids, stl.compose_meshes and the reusable stl.transform_mesh mesh-object API, pinned against hand-computed golden values. | `implemented` | — |
+| [`rpod_unit_test_04.py`](rpod/rpod_unit_test_04.py) | 33 | Unit tests for the PR #116 plume-mesh consolidation: VisitingVehicle.transform_plume_mesh, the cached thruster-id map, multi-digit cluster ids, stl.compose_meshes and the reusable stl.transform_mesh mesh-object API, pinned against hand-computed golden values. | `implemented` | — |
 
 #### Integration
 
@@ -169,7 +169,7 @@ separately).
 | [`rpod_integration_test_03.py`](rpod/rpod_integration_test_03.py) | 1 | Analyzes keep-out-zone impingement and asserts the expected strike counts against the committed expected-strikes fixture (module header marks the case "WIP"). | `implemented` | — |
 | [`rpod_integration_test_04.py`](rpod/rpod_integration_test_04.py) | 1 | Produces hollow-cube target data and asserts the expected strike counts against the committed expected-strikes fixture. | `implemented` | — |
 | [`rpod_integration_test_05.py`](rpod/rpod_integration_test_05.py) | 1 | Runs the plume gas-kinetic models through a JFH with multiple thrusters per firing (case/rpod/multi_thrusters_square). Exercises graph_jfh and jfh_plume_strikes end to end but makes no assertion. | `needs_review` | — |
-| [`rpod_integration_test_06.py`](rpod/rpod_integration_test_06.py) | 3 | Performance benchmark for plume-strike computation (scalar vs NumPy-vectorized geometry, serial vs process-parallel). Elapsed times are printed but no speedup threshold is asserted; each benchmark asserts only that the compared paths produce identical strike arrays. | `implemented` | — |
+| [`rpod_integration_test_06.py`](rpod/rpod_integration_test_06.py) | 4 | Performance benchmark for plume-strike computation (scalar vs NumPy-vectorized geometry, serial vs process-parallel). Elapsed times are printed but no speedup threshold is asserted; each benchmark asserts only that the compared paths produce identical strike arrays. | `implemented` | — |
 | [`rpod_integration_test_07.py`](rpod/rpod_integration_test_07.py) | 1 | Runs the Cai 2016 inclined-plate case through PlumeStrikeEstimationStudy, converts per-face dimensional loads to the paper's coefficient normalization and compares them face by face against the exact reference functions evaluated at face centroids. | `implemented` | Cai 2016, Aerospace 3(4), 43, doi:10.3390/aerospace3040043, Eqs. 9-13 |
 | [`rpod_integration_test_08.py`](rpod/rpod_integration_test_08.py) | 5 | End-to-end geometry-equivalence regressions for the PR #116 plume-mesh consolidation: pins the visualization pipeline's produced geometry, artifact counts and file names against an inline reproduction of the legacy transform/compose sequence, and proves the thruster transform is applied exactly once. | `implemented` | — |
 
