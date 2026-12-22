@@ -575,9 +575,11 @@ class VisitingVehicle(Vehicle):
            Applied only when ``vv_orientation`` is supplied.
         3. Visiting-vehicle position in the target/JFH frame. Applied only when
            ``vv_position`` is supplied.
-        4. Cluster exit offset, when clusters are enabled and a vehicle pose is
-           supplied (see :meth:`_cluster_id_for_thruster`).
-        5. Thruster exit offset — always applied.
+        4. Cluster exit offset, rotated by the visiting-vehicle DCM, when
+           clusters are enabled and a vehicle pose is supplied (see
+           :meth:`_cluster_id_for_thruster`).
+        5. Thruster exit offset — always applied; rotated by the
+           visiting-vehicle DCM when ``vv_orientation`` is supplied.
 
         Frame conventions (documentation only; do not "correct" the order):
         the stored thruster DCM maps the thruster frame to the VV frame, and
@@ -654,10 +656,13 @@ class VisitingVehicle(Vehicle):
         # vehicle/JFH placement with clusters enabled.
         if full_placement and getattr(self, 'use_clusters', False):
             cluster_id = self._cluster_id_for_thruster(thruster_id)
-            plumeMesh.translate(self.cluster_data[cluster_id]['exit'][0])
+            plumeMesh.translate(vv_dcm.dot(self.cluster_data[cluster_id]['exit'][0]))
 
         # Step 5: thruster exit offset. Always applied.
-        plumeMesh.translate(self.thruster_data[thruster_id]['exit'][0])
+        thruster_exit = self.thruster_data[thruster_id]['exit'][0]
+        if full_placement:
+            thruster_exit = vv_dcm.dot(thruster_exit)
+        plumeMesh.translate(thruster_exit)
         return plumeMesh
 
     def get_thruster_id_map(self) -> dict[str, str]:

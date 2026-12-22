@@ -170,6 +170,26 @@ def test_visualize_sweep_geometry_matches_legacy():
 
 
 # --------------------------------------------------------------------------- #
+# graph_clusters: cluster offset rotates with the vehicle
+# --------------------------------------------------------------------------- #
+def test_graph_clusters_offset_rotates_with_vehicle(monkeypatch):
+    study = _build_study()
+    study.vv.cluster_data = {
+        'P1': {'name': ['P1'], 'exit': [[0.0, 2.0, 0.0]], 'dcm': np.eye(3)}}
+    study.environment.config['vv']['stl_cluster'] = (
+        study.environment.config['vv']['stl_thruster'])
+    study.jfh.JFH[0]['xyz'] = [-10.0, 0.0, 0.0]
+    monkeypatch.setattr(PSES_module.mesh.Mesh, 'from_file',
+                        lambda path: _one_triangle())
+
+    yaw = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
+    cluster = study.graph_clusters(0, yaw)
+
+    expected = _one_triangle().vectors.dot(yaw.T) + [-12.0, 0.0, 0.0]
+    assert np.allclose(cluster.vectors, expected, atol=1e-6)
+
+
+# --------------------------------------------------------------------------- #
 # graph_jfh_thruster_check: thruster transform applied exactly once
 # --------------------------------------------------------------------------- #
 def _one_triangle():

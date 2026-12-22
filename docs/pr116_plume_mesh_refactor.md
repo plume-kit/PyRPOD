@@ -33,9 +33,10 @@ origin, before any translation away from the rotation axes):
    supplied.
 3. **Visiting-vehicle position** in the target/JFH frame. Applied only when
    `vv_position` is supplied.
-4. **Cluster exit offset** (legacy semantics). Applied only in complete
-   vehicle/JFH placement (a pose is supplied) with clusters enabled.
-5. **Thruster exit offset.** Always applied.
+4. **Cluster exit offset**, rotated by the visiting-vehicle DCM. Applied only in
+   complete vehicle/JFH placement (a pose is supplied) with clusters enabled.
+5. **Thruster exit offset.** Always applied; rotated by the visiting-vehicle DCM
+   when `vv_orientation` is supplied.
 
 Two placement modes are represented explicitly in the API:
 

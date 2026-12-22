@@ -21,6 +21,7 @@
 import unittest
 
 import numpy as np
+from stl import mesh
 
 from pyrpod.mission import MissionEnvironment
 from pyrpod.plume.PlumeStrikeCalculator import (
@@ -132,6 +133,29 @@ class VectorizedMatchesScalarChecks(unittest.TestCase):
 
         self.assertEqual(scalar["strikes"][0], 0.0)
         np.testing.assert_array_equal(vectorized["strikes"], scalar["strikes"])
+
+    def test_loads_unchanged_when_whole_scene_rotates(self):
+        """Yawing the target and the vehicle together leaves loads unchanged."""
+        jfh, tv, vv, me = load_case('../case/rpod/multi_thrusters_square/')
+        target = tv.mesh
+        step = build_step(jfh, 0)
+        yaw = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
+
+        rotated_target = mesh.Mesh(target.data.copy())
+        rotated_target.rotate_using_matrix(yaw.T)
+        rotated_step = {
+            **step,
+            'xyz': yaw.dot(step['xyz']),
+            'dcm': yaw.dot(step['dcm']),
+        }
+
+        for compute in (compute_plume_strikes, _compute_plume_strikes_scalar):
+            expected = compute(target, target.get_unit_normals(), vv, step, me)
+            actual = compute(rotated_target, rotated_target.get_unit_normals(),
+                             vv, rotated_step, me)
+            self.assertGreater(expected["strikes"].sum(), 0)
+            for key in expected:
+                np.testing.assert_allclose(actual[key], expected[key], rtol=1e-5)
 
 
 if __name__ == '__main__':
