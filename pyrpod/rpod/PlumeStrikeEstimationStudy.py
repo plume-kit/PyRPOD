@@ -766,7 +766,8 @@ class PlumeStrikeEstimationStudy (MissionPlanner):
         # calculate thruster exit coordinate with respect to the Target Vehicle.
         
         # print(self.vv.thruster_data[thruster_id])
-        thruster_pos = vv_pos + np.array(self.vv.thruster_data[thruster_id]['exit']).dot(vv_orientation)
+        thruster_data = self.vv.thruster_data_in_vehicle_frame()
+        thruster_pos = vv_pos + np.array(thruster_data[thruster_id]['exit']).dot(vv_orientation)
         thruster_pos = thruster_pos[0]
         # print('thruster position', thruster_pos)
 
@@ -1065,7 +1066,7 @@ class PlumeStrikeEstimationStudy (MissionPlanner):
                     jfh_steps=steps,
                     face_centroids=target_centroids,
                     target_unit_normals=target_normals,
-                    thruster_data=self.vv.thruster_data,
+                    thruster_data=self.vv.thruster_data_in_vehicle_frame(),
                     thruster_metrics=getattr(self.vv, 'thruster_metrics', None),
                     plume_params=extract_plume_params(self.environment),
                     workers=n_workers,

@@ -31,7 +31,7 @@ from pyrpod.plume.PlumeStrikeCalculator import (
     extract_plume_params,
     run_parallel_plume_strikes,
 )
-from pyrpod.rpod import JetFiringHistory
+from pyrpod.rpod import JetFiringHistory, PlumeStrikeEstimationStudy
 from pyrpod.vehicle import TargetVehicle, VisitingVehicle
 
 
@@ -136,6 +136,18 @@ class PlumeStrikeBenchmarkChecks(unittest.TestCase):
         # Success criterion: both paths ran and agree exactly.
         for ser, par in zip(serial_results, par_results):
             np.testing.assert_array_equal(ser['strikes'], par['strikes'])
+
+    def test_study_includes_cluster_offset(self):
+        """Serial and parallel studies both match the clustered strikes."""
+        case_dir = '../case/tcd_decoupling/'
+        jfh, tv, vv, me = load_case(case_dir)
+        vv.set_cluster_config()
+        study = PlumeStrikeEstimationStudy.PlumeStrikeEstimationStudy(me)
+        study.study_init(jfh, tv, vv)
+
+        for parallel in (False, True):
+            firings = study.jfh_plume_strikes(parallel=parallel, workers=2)
+            self.assertEqual(np.count_nonzero(firings['1']['strikes']), 24)
 
 
 if __name__ == '__main__':

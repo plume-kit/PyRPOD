@@ -276,7 +276,7 @@ def compute_plume_strikes(
     return _compute_plume_strikes_core(
         face_centroids=face_centroids,
         target_unit_normals=target_unit_normals,
-        thruster_data=vv.thruster_data,
+        thruster_data=vv.thruster_data_in_vehicle_frame(),
         # Only defined/needed when kinetics is enabled; the core only reads it
         # for struck faces, matching the scalar reference.
         thruster_metrics=getattr(vv, 'thruster_metrics', None),
@@ -332,6 +332,8 @@ def _compute_plume_strikes_scalar(
     plume_radius = float(environment.config['plume']['radius'])
     wedge_theta = float(environment.config['plume']['wedge_theta'])
 
+    thruster_data = vv.thruster_data_in_vehicle_frame()
+
     for thr in thrusters:
         thruster_id = link[str(thr)][0]
 
@@ -341,7 +343,7 @@ def _compute_plume_strikes_scalar(
         norm_plume_normal = np.linalg.norm(plume_normal)
         unit_plume_normal = plume_normal / norm_plume_normal
 
-        thr_exit = np.array(vv.thruster_data[thruster_id]['exit'])
+        thr_exit = np.array(thruster_data[thruster_id]['exit'])
         thruster_pos = vv_pos + thr_exit.dot(vv_orientation)
         thruster_pos = thruster_pos[0]
 
