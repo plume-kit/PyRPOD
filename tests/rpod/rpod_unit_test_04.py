@@ -278,6 +278,25 @@ def test_cluster_id_for_thruster_single_digit_matches_legacy():
     assert vv._cluster_id_for_thruster('P1T2') == 'P1'
 
 
+def test_thruster_data_in_vehicle_frame():
+    """Clustered exits are shifted; thrusters without a cluster are not."""
+    vv = _make_vv(
+        {name: _thruster(np.eye(3), [0.0, 1.0, 0.0], name)
+         for name in ('P1T1', 'P10T1', 'P5T1', 'MET1')},
+        cluster_data={'P1': _cluster(np.eye(3), [0.0, 0.0, 2.0], 'P1'),
+                      'P10': _cluster(np.eye(3), [0.0, 0.0, 3.0], 'P10')},
+    )
+
+    exits = {name: thruster['exit'][0]
+             for name, thruster in vv.thruster_data_in_vehicle_frame().items()}
+
+    assert np.allclose(exits['P1T1'], [0.0, 1.0, 2.0])
+    assert np.allclose(exits['P10T1'], [0.0, 1.0, 3.0])
+    assert np.allclose(exits['P5T1'], [0.0, 1.0, 0.0])
+    assert np.allclose(exits['MET1'], [0.0, 1.0, 0.0])
+    assert vv.thruster_data['P1T1']['exit'] == [[0.0, 1.0, 0.0]]
+
+
 # --------------------------------------------------------------------------- #
 # transform_plume_mesh: error handling / validation
 # --------------------------------------------------------------------------- #
