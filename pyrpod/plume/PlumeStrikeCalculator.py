@@ -176,7 +176,7 @@ def _compute_plume_strikes_core(
         unit_plume_normal = plume_normal / norm_plume_normal
 
         thr_exit = np.array(thruster_data[thruster_id]['exit'])
-        thruster_pos = vv_pos + thr_exit
+        thruster_pos = vv_pos + thr_exit.dot(vv_orientation)
         thruster_pos = thruster_pos[0]
 
         distance = thruster_pos - face_centroids
@@ -342,7 +342,7 @@ def _compute_plume_strikes_scalar(
         unit_plume_normal = plume_normal / norm_plume_normal
 
         thr_exit = np.array(vv.thruster_data[thruster_id]['exit'])
-        thruster_pos = vv_pos + thr_exit
+        thruster_pos = vv_pos + thr_exit.dot(vv_orientation)
         thruster_pos = thruster_pos[0]
 
         for idx, face in enumerate(target_mesh.vectors):

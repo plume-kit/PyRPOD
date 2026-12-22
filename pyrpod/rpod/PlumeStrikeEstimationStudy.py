@@ -372,7 +372,7 @@ class PlumeStrikeEstimationStudy (MissionPlanner):
             clusterMesh.translate(self.jfh.JFH[firing]['xyz'])
 
             # Fourth, according to position of current cluster in CCF
-            clusterMesh.translate(self.vv.cluster_data[cluster]['exit'][0])
+            clusterMesh.translate(vv_orientation.dot(self.vv.cluster_data[cluster]['exit'][0]))
             # print(self.vv.cluster_data[cluster]['exit'][0])
 
             cluster_meshes.append(clusterMesh)
@@ -766,7 +766,7 @@ class PlumeStrikeEstimationStudy (MissionPlanner):
         # calculate thruster exit coordinate with respect to the Target Vehicle.
         
         # print(self.vv.thruster_data[thruster_id])
-        thruster_pos = vv_pos + np.array(self.vv.thruster_data[thruster_id]['exit'])
+        thruster_pos = vv_pos + np.array(self.vv.thruster_data[thruster_id]['exit']).dot(vv_orientation)
         thruster_pos = thruster_pos[0]
         # print('thruster position', thruster_pos)
 

@@ -144,8 +144,8 @@ def test_transform_plume_mesh_mutates_in_place_and_returns_same_object():
 # --------------------------------------------------------------------------- #
 # transform_plume_mesh: complete vehicle/JFH placement
 # --------------------------------------------------------------------------- #
-def test_transform_plume_mesh_full_placement_matches_legacy_no_clusters():
-    """Full placement reproduces the exact legacy graph_jfh inner sequence."""
+def test_transform_plume_mesh_full_placement_no_clusters():
+    """Full placement: thruster DCM, VV DCM, VV position, rotated exit."""
     dcm = _rot_z(20.0)
     vv_dcm = _rot_x(15.0)
     exit_c = [0.3, 0.4, 0.5]
@@ -159,7 +159,7 @@ def test_transform_plume_mesh_full_placement_matches_legacy_no_clusters():
     golden.rotate_using_matrix(np.array(dcm).T)
     golden.rotate_using_matrix(np.array(vv_dcm).T)
     golden.translate(vv_pos)
-    golden.translate(exit_c)
+    golden.translate(np.dot(vv_dcm, exit_c))
     assert np.allclose(actual.vectors, golden.vectors, atol=TOL)
 
 
@@ -224,6 +224,21 @@ def test_transform_plume_mesh_clusters_enabled_applies_cluster_offset():
     golden.translate(cluster_exit)  # cluster offset before thruster exit
     golden.translate(exit_c)
     assert np.allclose(out.vectors, golden.vectors, atol=TOL)
+
+
+def test_transform_plume_mesh_offsets_rotate_with_vehicle():
+    """At [-10, 0, 0] with a 90 deg yaw, offsets along +y point along -x."""
+    vv = _make_vv(
+        {'P1T1': _thruster(np.eye(3), [0.0, 2.0, 0.0], 'P1T1')},
+        cluster_data={'P1': _cluster(np.eye(3), [0.0, 3.0, 0.0], 'P1')},
+    )
+    for use_clusters, nozzle in ((False, [-12.0, 0.0, 0.0]),
+                                 (True, [-15.0, 0.0, 0.0])):
+        vv.use_clusters = use_clusters
+        out = vv.transform_plume_mesh(
+            'P1T1', _mesh_from_vectors(np.zeros((1, 3, 3))),
+            vv_orientation=_rot_z(90.0), vv_position=[-10.0, 0.0, 0.0])
+        assert np.allclose(out.vectors, nozzle, atol=1e-6)
 
 
 def test_transform_plume_mesh_multi_digit_cluster_id():
